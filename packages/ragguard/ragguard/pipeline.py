@@ -437,7 +437,7 @@ class RAGGuardPipeline:
         # Stage 4 — Verify: citation verification
         # ----------------------------------------------------------
         t0 = time.perf_counter()
-        verify_results = await self._verify_citations(answer, cfg)
+        verify_results = await self._verify_citations(answer, top_chunks, cfg)
         stage_ms["verify"] = (time.perf_counter() - t0) * 1000
         logger.info(
             "verify citations=%d", len(verify_results)
@@ -507,9 +507,12 @@ class RAGGuardPipeline:
     async def _verify_citations(
         self,
         answer: str,
+        chunks: list[RankedChunk],
         cfg: PipelineConfig,
     ) -> list[VerifyResult]:
         """Run Verify citation extraction and flagging on the LLM answer."""
+        from ragguard_verify.corpus import CorpusVerifier
+
         extractor = CitationExtractor()
         citations = extractor.extract(answer)
         if not citations:
@@ -519,7 +522,11 @@ class RAGGuardPipeline:
         if cfg.max_web_fetches > 0:
             web_verifier = WebVerifier(max_fetches=cfg.max_web_fetches)
 
+        corpus_entries = [{"key": f"[{i+1}]", "title": c.document} for i, c in enumerate(chunks)]
+        corpus_verifier = CorpusVerifier(entries=corpus_entries, fuzzy_threshold=cfg.partial_threshold)
+
         flagger = HallucinationFlagger(
+            corpus_verifier=corpus_verifier,
             web_verifier=web_verifier,
             partial_threshold=cfg.partial_threshold,
         )

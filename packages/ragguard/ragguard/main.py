@@ -17,6 +17,7 @@ from ragguard_concord.router import router as concord_router
 from ragguard_core.config import Settings
 from ragguard_verify.router import router as verify_router
 
+from ragguard.metrics import MetricsMiddleware
 from ragguard.routers import health
 from ragguard.routers.config import router as config_router
 from ragguard.routers.query import router as query_router
@@ -66,6 +67,8 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+app.add_middleware(MetricsMiddleware, experiment_name=settings.app_name)
 
 app.include_router(health.router)
 app.include_router(chronos_router)

@@ -1,6 +1,7 @@
 pyproject.toml
 ragguard/__init__.py
 ragguard/main.py
+ragguard/metrics.py
 ragguard/pipeline.py
 ragguard.egg-info/PKG-INFO
 ragguard.egg-info/SOURCES.txt

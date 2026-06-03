@@ -18,6 +18,8 @@ import asyncio
 from datetime import UTC, datetime
 
 from ragguard.pipeline import PipelineConfig, RAGGuardPipeline
+from ragguard_concord.nli.deberta import DeBERTaBackend
+
 
 # ---------------------------------------------------------------------------
 # Sample legal chunks — two versions of the same contract clause
@@ -85,6 +87,44 @@ LEGAL_CHUNKS = [
 
 
 # ---------------------------------------------------------------------------
+# Real LLM Backend Wrapper
+# ---------------------------------------------------------------------------
+
+from mistralai.client import Mistral
+from ragguard_core.config import Settings
+
+class MistralLLM:
+    def __init__(self) -> None:
+        settings = Settings()
+        self.client = Mistral(api_key=settings.mistral_api_key)
+
+    async def generate(
+        self,
+        system_prompt: str,
+        user_message: str,
+        model: str = "mistral-small-latest",
+        temperature: float = 0.2,
+        max_tokens: int = 1024,
+    ) -> str:
+        response = await self.client.chat.complete_async(
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            messages=[
+                {
+                    "role": "system", 
+                    "content": (
+                        system_prompt + 
+                        "\n\nMake sure to cite your sources using numeric brackets based on the Chunk number, e.g. [1] or [2]."
+                    )
+                },
+                {"role": "user", "content": user_message},
+            ]
+        )
+        return response.choices[0].message.content
+
+
+# ---------------------------------------------------------------------------
 # Main demo
 # ---------------------------------------------------------------------------
 
@@ -94,7 +134,10 @@ async def main() -> None:
     print("=" * 65)
     print()
 
-    pipeline = RAGGuardPipeline()
+    pipeline = RAGGuardPipeline(
+        nli_backend=DeBERTaBackend(),
+        llm_client=MistralLLM()
+    )
 
     cfg = PipelineConfig(
         alpha=0.6,        # legal docs: slightly less bias toward semantic match
@@ -181,9 +224,6 @@ async def main() -> None:
     print(f"  Conflicts      : {result.conflicts_injected}")
     print(f"  Citations      : {len(result.verify_results)}")
     print()
-    print("TIP: Replace _StubNLIBackend with a real DeBERTa backend to see")
-    print("     the termination clause conflict flagged as CONTRADICT.")
-
 
 if __name__ == "__main__":
     asyncio.run(main())

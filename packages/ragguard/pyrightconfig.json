@@ -1,0 +1,8 @@
+{
+    "extraPaths": [
+        "../ragguard-core",
+        "../ragguard-chronos",
+        "../ragguard-concord",
+        "../ragguard-verify"
+    ]
+}

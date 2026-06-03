@@ -30,7 +30,9 @@ from typing import Any
 
 from fastapi import APIRouter, status
 from pydantic import BaseModel, Field
+from ragguard_verify.flagger import VerifyLabel
 
+from ragguard.metrics import log_pipeline_metrics
 from ragguard.pipeline import PipelineConfig, RAGGuardPipeline
 
 logger = logging.getLogger("ragguard.routers.query")
@@ -176,6 +178,20 @@ async def query(body: QueryRequest) -> dict[str, Any]:
         }
         for vr in result.verify_results
     ]
+
+    # Compute verify stats for MLflow
+    verification_failures = sum(
+        1 for vr in result.verify_results
+        if vr.label == VerifyLabel.HALLUCINATED
+    )
+    log_pipeline_metrics(
+        stage_latency_ms=result.stage_latency_ms,
+        total_latency_ms=result.latency_ms,
+        conflicts_detected=result.conflicts_injected,
+        retrieved_chunks=len(body.chunks),
+        citations_verified=len(result.verify_results),
+        verification_failures=verification_failures,
+    )
 
     return {
         "data": {

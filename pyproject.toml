@@ -14,3 +14,12 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 log_cli = true
 log_cli_level = "INFO"
+
+[tool.pyright]
+extraPaths = [
+    "packages/ragguard-core",
+    "packages/ragguard-chronos",
+    "packages/ragguard-concord",
+    "packages/ragguard-verify",
+    "packages/ragguard"
+]

@@ -114,7 +114,7 @@ class MistralBackend(NLIBackend):
         if self._client is not None:
             return self._client
         try:
-            from mistralai import Mistral  # noqa: PLC0415
+            from mistralai.client import Mistral  # noqa: PLC0415
         except ImportError as exc:
             msg = (
                 "MistralBackend requires 'mistralai'. "
