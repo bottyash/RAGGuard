@@ -1,0 +1,8 @@
+ragguard-core
+chromadb>=0.5
+
+[dev]
+pytest>=8.0
+pytest-asyncio>=0.23
+ruff>=0.4
+mypy>=1.9
