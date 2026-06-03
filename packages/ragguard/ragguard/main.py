@@ -12,9 +12,14 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from ragguard_chronos.router import router as chronos_router
+from ragguard_concord.router import router as concord_router
 from ragguard_core.config import Settings
+from ragguard_verify.router import router as verify_router
 
 from ragguard.routers import health
+from ragguard.routers.config import router as config_router
+from ragguard.routers.query import router as query_router
 
 # ---------------------------------------------------------------------------
 # Structured logging — emit JSON-friendly key=value pairs to stdout
@@ -63,5 +68,10 @@ app = FastAPI(
 )
 
 app.include_router(health.router)
+app.include_router(chronos_router)
+app.include_router(concord_router)
+app.include_router(verify_router)
+app.include_router(query_router)
+app.include_router(config_router)
 
 logger.info("app=%s routes registered", settings.app_name)

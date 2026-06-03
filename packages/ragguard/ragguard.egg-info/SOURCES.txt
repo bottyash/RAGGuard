@@ -8,4 +8,6 @@ ragguard.egg-info/dependency_links.txt
 ragguard.egg-info/requires.txt
 ragguard.egg-info/top_level.txt
 ragguard/routers/__init__.py
+ragguard/routers/config.py
 ragguard/routers/health.py
+ragguard/routers/query.py
