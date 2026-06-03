@@ -522,8 +522,14 @@ class RAGGuardPipeline:
         if cfg.max_web_fetches > 0:
             web_verifier = WebVerifier(max_fetches=cfg.max_web_fetches)
 
-        corpus_entries = [{"key": f"[{i+1}]", "title": c.document} for i, c in enumerate(chunks)]
-        corpus_verifier = CorpusVerifier(entries=corpus_entries, fuzzy_threshold=cfg.partial_threshold)
+        corpus_entries = [
+            {"key": f"[{i+1}]", "title": c.document}
+            for i, c in enumerate(chunks)
+        ]
+        corpus_verifier = CorpusVerifier(
+            entries=corpus_entries,
+            fuzzy_threshold=cfg.partial_threshold,
+        )
 
         flagger = HallucinationFlagger(
             corpus_verifier=corpus_verifier,

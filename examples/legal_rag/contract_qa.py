@@ -17,9 +17,10 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 
+from mistralai.client import Mistral
 from ragguard.pipeline import PipelineConfig, RAGGuardPipeline
 from ragguard_concord.nli.deberta import DeBERTaBackend
-
+from ragguard_core.config import Settings
 
 # ---------------------------------------------------------------------------
 # Sample legal chunks — two versions of the same contract clause
@@ -90,8 +91,8 @@ LEGAL_CHUNKS = [
 # Real LLM Backend Wrapper
 # ---------------------------------------------------------------------------
 
-from mistralai.client import Mistral
-from ragguard_core.config import Settings
+
+
 
 class MistralLLM:
     def __init__(self) -> None:
@@ -115,7 +116,8 @@ class MistralLLM:
                     "role": "system", 
                     "content": (
                         system_prompt + 
-                        "\n\nMake sure to cite your sources using numeric brackets based on the Chunk number, e.g. [1] or [2]."
+                        "\n\nMake sure to cite your sources using numeric "
+                        "brackets based on the Chunk number, e.g. [1] or [2]."
                     )
                 },
                 {"role": "user", "content": user_message},
