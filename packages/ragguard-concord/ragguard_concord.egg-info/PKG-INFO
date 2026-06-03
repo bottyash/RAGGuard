@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: ragguard-concord
+Version: 0.1.0
+Summary: RAGGuard Concord — Contradiction Detection Engine
+Requires-Python: >=3.11
+Requires-Dist: ragguard-core
+Provides-Extra: deberta
+Requires-Dist: transformers>=4.40; extra == "deberta"
+Requires-Dist: torch>=2.2; extra == "deberta"
+Provides-Extra: mistral
+Requires-Dist: mistralai>=1.0; extra == "mistral"
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
+Requires-Dist: ruff>=0.4; extra == "dev"
+Requires-Dist: mypy>=1.9; extra == "dev"
