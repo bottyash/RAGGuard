@@ -1,6 +1,20 @@
 version: "3.9"
 
+# ── RAGGuard production stack ─────────────────────────────────────────────────
+#
+# Services:
+#   ragguard   — FastAPI orchestrator (Chronos · Concord · Verify)
+#   chromadb   — Vector store for chunk retrieval
+#   mlflow     — Experiment tracking & metric logging
+#
+# Quickstart:
+#   cp .env.example .env    # add MISTRAL_API_KEY
+#   docker compose up -d
+#   curl http://localhost:8000/health
+
 services:
+
+  # ── RAGGuard API ─────────────────────────────────────────────────────────────
   ragguard:
     build:
       context: .
@@ -17,19 +31,35 @@ services:
       LOG_LEVEL: INFO
       CHROMA_HOST: chromadb
       CHROMA_PORT: "8001"
-      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      CHROMA_COLLECTION: ragguard
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      # MISTRAL_API_KEY injected from shell environment / .env file
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      # Uvicorn worker count (default 2; set higher on multi-core hosts)
+      WORKERS: ${WORKERS:-2}
     depends_on:
       chromadb:
         condition: service_healthy
+      mlflow:
+        condition: service_started
     healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 15s
+    # Structured JSON logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
 
+  # ── ChromaDB vector store ─────────────────────────────────────────────────────
   chromadb:
     image: chromadb/chroma:latest
     container_name: chromadb
@@ -38,6 +68,10 @@ services:
       - "8001:8000"
     volumes:
       - chroma_data:/chroma/chroma
+    environment:
+      # Telemetry opt-out for privacy
+      ANONYMIZED_TELEMETRY: "false"
+      CHROMA_SERVER_LOG_LEVEL: WARNING
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
       interval: 30s
@@ -45,16 +79,30 @@ services:
       retries: 5
       start_period: 15s
 
+  # ── MLflow metric tracking ────────────────────────────────────────────────────
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.13.0
     container_name: mlflow
     restart: unless-stopped
     ports:
       - "5000:5000"
-    command: mlflow server --host 0.0.0.0 --port 5000
+    command: >
+      mlflow server
+        --host 0.0.0.0
+        --port 5000
+        --default-artifact-root /mlflow/artifacts
+        --backend-store-uri sqlite:////mlflow/mlflow.db
     volumes:
       - mlflow_data:/mlflow
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   chroma_data:
+    driver: local
   mlflow_data:
+    driver: local
